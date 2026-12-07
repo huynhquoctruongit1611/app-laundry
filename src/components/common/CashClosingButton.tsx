@@ -356,6 +356,17 @@ function OwnerTake({ c }: { c: CashClosing }) {
   );
 }
 
+/** Tiền còn lại sau khi để riêng tiền thối hằng ngày (đã cộng tiền thu sau chốt) */
+function AfterFloatLine({ c }: { c: CashClosing }) {
+  const remaining = c.ownerTake ?? Number(c.countedCash) - Number(c.openingCash);
+  return (
+    <Text style={[styles.floatText, remaining < 0 && { color: colors.danger }]}>
+      {remaining >= 0 ? 'Sau trừ tiền thối' : 'Thiếu tiền thối'} {formatCurrency(Number(c.openingCash))}:{' '}
+      {formatCurrency(Math.abs(remaining))}
+    </Text>
+  );
+}
+
 /** Sổ chốt két tháng hiện tại — hiện ngay sau khi chốt. Chủ tiệm xoá được để chốt lại. */
 export function ClosingBook({ showSummary = false }: { showSummary?: boolean }) {
   const qc = useQueryClient();
@@ -418,6 +429,7 @@ export function ClosingBook({ showSummary = false }: { showSummary?: boolean }) 
                     {(c.afterClose?.cash ?? 0) > 0 ? (
                       <Text style={styles.afterText}>+ {formatCurrency(c.afterClose!.cash)} thu sau chốt</Text>
                     ) : null}
+                    <AfterFloatLine c={c} />
                   </View>
                   <View style={[styles.badge, { backgroundColor: tone.bg }]}>
                     <Text style={{ color: tone.fg, fontWeight: '700', fontSize: 12 }}>{tone.text}</Text>
@@ -603,5 +615,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, borderRadius: radius.md,
   },
   afterText: { fontSize: 13, fontWeight: '700', color: '#1d4ed8' },
+  floatText: { fontSize: 13, fontWeight: '700', color: colors.success },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm, alignSelf: 'flex-start' },
 });
