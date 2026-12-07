@@ -3,12 +3,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/api/auth.api';
 import type { User } from '@/types/api';
+import type { LoginResponse } from '@/api/auth.api';
+import type { PosCredential } from '@/lib/posDevice';
 
 interface AuthContextValue {
   user: User | null;
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginPos: (cred: PosCredential, shopId: string) => Promise<void>;
   logout: () => Promise<void>;
   switchShop: (shopId: string) => Promise<void>;
   refresh: () => Promise<void>;
@@ -53,12 +56,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  async function login(email: string, password: string) {
-    const res = await authApi.login({ email, password });
+  async function applySession(res: LoginResponse) {
     await AsyncStorage.setItem(TOKEN_KEY, res.token);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(res.user));
     setToken(res.token);
     setUser(res.user);
+  }
+
+  async function login(email: string, password: string) {
+    await applySession(await authApi.login({ email, password }));
+  }
+
+  async function loginPos(cred: PosCredential, shopId: string) {
+    await applySession(await authApi.posLogin(cred, shopId));
   }
 
   // Chủ quản lý nhiều tiệm: lấy token tiệm khác. Bật loading để RootNavigator
@@ -98,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout, switchShop, refresh }}>
+    <AuthContext.Provider value={{ user, token, loading, login, loginPos, logout, switchShop, refresh }}>
       {children}
     </AuthContext.Provider>
   );

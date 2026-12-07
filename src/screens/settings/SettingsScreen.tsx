@@ -19,6 +19,7 @@ import { colors } from '@/theme/colors';
 import { radius, spacing, touch } from '@/theme/spacing';
 import type { ShopSettings } from '@/types/api';
 import { vnDateStr } from '@/lib/promo';
+import { PosPairingCard } from './PosPairingCard';
 
 type SettingsTab = 'shop' | 'invoice' | 'features' | 'api';
 
@@ -908,6 +909,7 @@ export function SettingsScreen() {
 
         {tab === 'api' && (
           <>
+            <PosPairingCard />
             <Card>
               <CardHeader><CardTitle>API Server</CardTitle></CardHeader>
               <CardContent style={{ gap: spacing.md }}>

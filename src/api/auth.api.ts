@@ -1,5 +1,6 @@
 import { apiClient, unwrap } from './client';
 import type { LinkedShop, User } from '@/types/api';
+import type { PosCredential } from '@/lib/posDevice';
 
 export interface LoginPayload {
   email: string;
@@ -18,7 +19,27 @@ export interface RegisterPayload {
   phone?: string;
 }
 
+export interface PosShop {
+  shopId: string;
+  shopName: string;
+}
+
+export interface PosDeviceInfo {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export const authApi = {
+  pairPosDevice: (name: string) =>
+    unwrap<PosCredential>(apiClient.post('/auth/pos-devices', { name })),
+  posDevices: () => unwrap<PosDeviceInfo[]>(apiClient.get('/auth/pos-devices')),
+  revokePosDevice: (id: string) => apiClient.delete(`/auth/pos-devices/${id}`),
+  posShops: (cred: PosCredential) => unwrap<PosShop[]>(apiClient.post('/auth/pos/shops', cred)),
+  posLogin: (cred: PosCredential, shopId: string) =>
+    unwrap<LoginResponse>(apiClient.post('/auth/pos/login', { ...cred, shopId })),
+  posUnpair: (cred: PosCredential) => apiClient.post('/auth/pos/unpair', cred),
   login: (payload: LoginPayload) =>
     unwrap<LoginResponse>(apiClient.post('/auth/login', payload)),
   me: () => unwrap<User>(apiClient.get('/auth/me')),
