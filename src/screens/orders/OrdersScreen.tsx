@@ -22,6 +22,35 @@ const PAGE_SIZE = 20;
 const fmtDay = (d: Date) =>
   d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
 
+type DateMode = 'today' | 'yesterday' | 'thisWeek' | 'lastWeek' | 'custom';
+
+const DATE_CHIPS: { v: Exclude<DateMode, 'custom'>; label: string }[] = [
+  { v: 'today', label: 'Hôm nay' },
+  { v: 'yesterday', label: 'Hôm qua' },
+  { v: 'thisWeek', label: 'Tuần này' },
+  { v: 'lastWeek', label: 'Tuần trước' },
+];
+
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+// Tuần tính từ thứ Hai → Chủ nhật.
+function dateRangeOf(mode: DateMode, customDate: Date): { from: Date; to: Date } {
+  const today = dayStart(new Date());
+  const monday = addDays(today, -((today.getDay() + 6) % 7));
+  const [from, toDay] =
+    mode === 'yesterday'
+      ? [addDays(today, -1), addDays(today, -1)]
+      : mode === 'thisWeek'
+        ? [monday, addDays(monday, 6)]
+        : mode === 'lastWeek'
+          ? [addDays(monday, -7), addDays(monday, -1)]
+          : mode === 'custom'
+            ? [dayStart(customDate), dayStart(customDate)]
+            : [today, today];
+  return { from, to: new Date(addDays(toDay, 1).getTime() - 1) };
+}
+
 const STATUS_FILTERS: { value: OrderStatus | 'ALL' | 'BOOKING'; label: string }[] = [
   { value: 'ALL', label: 'Tất cả' },
   { value: 'BOOKING', label: 'Đơn đặt' },
@@ -45,27 +74,19 @@ export function OrdersScreen() {
   const [productPickerOpen, setProductPickerOpen] = useState(false);
 
   // Lọc theo ngày — mặc định Hôm nay
-  const [dateMode, setDateMode] = useState<'today' | 'yesterday' | 'custom'>('today');
+  const [dateMode, setDateMode] = useState<DateMode>('today');
   const [customDate, setCustomDate] = useState<Date>(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const selectedDate = useMemo(() => {
-    if (dateMode === 'yesterday') {
-      const d = new Date();
-      d.setDate(d.getDate() - 1);
-      return d;
-    }
-    if (dateMode === 'custom') return customDate;
-    return new Date();
-  }, [dateMode, customDate]);
-
-  const { dateFrom, dateTo } = useMemo(() => {
-    const start = new Date(selectedDate);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(selectedDate);
-    end.setHours(23, 59, 59, 999);
-    return { dateFrom: start.toISOString(), dateTo: end.toISOString() };
-  }, [selectedDate]);
+  const range = useMemo(() => dateRangeOf(dateMode, customDate), [dateMode, customDate]);
+  const { dateFrom, dateTo } = useMemo(
+    () => ({ dateFrom: range.from.toISOString(), dateTo: range.to.toISOString() }),
+    [range],
+  );
+  const rangeLabel =
+    range.from.toDateString() === range.to.toDateString()
+      ? fmtDay(range.from)
+      : `${fmtDay(range.from)} – ${fmtDay(range.to)}`;
 
   // Lightweight query just for the badge counts
   const countsQuery = useQuery({
@@ -164,22 +185,17 @@ export function OrdersScreen() {
 
       {/* Date filter — mặc định Hôm nay */}
       <View style={styles.dateRow}>
-        <Pressable
-          onPress={() => setDateMode('today')}
-          style={[styles.dateChip, dateMode === 'today' && styles.dateChipActive]}
-        >
-          <Text style={[styles.dateChipText, dateMode === 'today' && styles.dateChipTextActive]}>
-            Hôm nay
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setDateMode('yesterday')}
-          style={[styles.dateChip, dateMode === 'yesterday' && styles.dateChipActive]}
-        >
-          <Text style={[styles.dateChipText, dateMode === 'yesterday' && styles.dateChipTextActive]}>
-            Hôm qua
-          </Text>
-        </Pressable>
+        {DATE_CHIPS.map((c) => (
+          <Pressable
+            key={c.v}
+            onPress={() => setDateMode(c.v)}
+            style={[styles.dateChip, dateMode === c.v && styles.dateChipActive]}
+          >
+            <Text style={[styles.dateChipText, dateMode === c.v && styles.dateChipTextActive]}>
+              {c.label}
+            </Text>
+          </Pressable>
+        ))}
         <Pressable
           onPress={() => setShowDatePicker(true)}
           style={[styles.dateChip, dateMode === 'custom' && styles.dateChipActive]}
@@ -205,7 +221,7 @@ export function OrdersScreen() {
       <Modal visible={productPickerOpen} transparent animationType="fade" onRequestClose={() => setProductPickerOpen(false)}>
         <Pressable style={styles.pickerBackdrop} onPress={() => setProductPickerOpen(false)}>
           <Pressable style={styles.pickerCard} onPress={() => {}}>
-            <Text style={styles.pickerTitle}>Loại dịch vụ · {fmtDay(selectedDate)}</Text>
+            <Text style={styles.pickerTitle}>Loại dịch vụ · {rangeLabel}</Text>
             <ScrollView style={{ maxHeight: 420 }}>
               {[{ productId: null as string | null, name: 'Tất cả dịch vụ', orderCount: -1 }, ...productOptions].map((p) => {
                 const active = p.productId === productId;
@@ -346,7 +362,7 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     padding: spacing.md,
   },
-  dateRow: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.md, paddingTop: spacing.md, backgroundColor: colors.card, alignItems: 'center' },
+  dateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: spacing.md, paddingTop: spacing.md, backgroundColor: colors.card, alignItems: 'center' },
   dateChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: 99, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
   pickerBackdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   pickerCard: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: 14, padding: spacing.md, gap: spacing.sm },
