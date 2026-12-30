@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { deviceHeaders } from '@/lib/deviceHeaders';
 
 // Đổi IP này về địa chỉ backend thật khi chạy trên Sunmi (LAN)
 // Sunmi T2 thường có IP cố định trong mạng nội bộ
@@ -33,6 +34,7 @@ getApiBaseUrl().then((url) => {
 
 // Inject token
 apiClient.interceptors.request.use(async (config) => {
+  Object.assign(config.headers, await deviceHeaders());
   const token = await AsyncStorage.getItem('auth_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

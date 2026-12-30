@@ -31,7 +31,25 @@ export interface PosDeviceInfo {
   lastUsedAt: string | null;
 }
 
+export interface LoginSession {
+  id: string;
+  userName: string;
+  userEmail: string;
+  role: 'ADMIN' | 'STAFF';
+  method: 'PASSWORD' | 'POS' | 'SWITCH' | 'LEGACY';
+  deviceName: string;
+  appVersion: string | null;
+  ip: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  status: 'ACTIVE' | 'EXPIRED' | 'LOGGED_OUT' | 'REVOKED';
+  isCurrent: boolean;
+}
+
 export const authApi = {
+  sessions: () => unwrap<LoginSession[]>(apiClient.get('/auth/sessions')),
+  revokeSession: (id: string) => apiClient.delete(`/auth/sessions/${id}`),
+  logout: () => apiClient.post('/auth/logout', undefined, { timeout: 5000 }),
   pairPosDevice: (name: string) =>
     unwrap<PosCredential>(apiClient.post('/auth/pos-devices', { name })),
   posDevices: () => unwrap<PosDeviceInfo[]>(apiClient.get('/auth/pos-devices')),

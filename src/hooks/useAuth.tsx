@@ -91,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function logout() {
     // Máy này thôi nhận thông báo của tài khoản vừa đăng xuất (lỗi mạng thì bỏ qua)
     await authApi.clearFcmToken().catch(() => {});
+    await authApi.logout().catch(() => {});
     await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]);
     queryClient.clear();
     setToken(null);

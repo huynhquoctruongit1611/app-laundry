@@ -89,8 +89,11 @@ export function DeletedOrdersScreen() {
         </Text>
         <View style={styles.deletedRow}>
           <Icon name="delete-outline" size={15} color={colors.danger} />
-          <Text style={styles.deletedText} numberOfLines={1}>
-            Xoá lúc {formatShortDateTime(item.deletedAt)} bởi {item.deletedByName || 'không rõ'}
+          <Text style={styles.deletedText}>
+            {item.kind === 'CANCEL' ? 'Huỷ' : 'Xoá'} lúc {formatShortDateTime(item.deletedAt)} bởi{' '}
+            {item.deletedByName || 'không rõ'}
+            {`\nThiết bị: ${item.deviceName || 'chưa ghi nhận'}`}
+            {item.deviceIp ? ` · IP ${item.deviceIp}` : ''}
           </Text>
         </View>
       </CardContent>
@@ -243,5 +246,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: 8,
     backgroundColor: '#fef2f2', alignSelf: 'flex-start',
   },
-  deletedText: { fontSize: 12, fontWeight: '600', color: colors.danger },
+  deletedText: { fontSize: 12, fontWeight: '600', color: colors.danger, flexShrink: 1 },
 });
